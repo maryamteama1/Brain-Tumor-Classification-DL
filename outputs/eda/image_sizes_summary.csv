@@ -1,0 +1,14 @@
+metric,value
+total_clean_images,7013
+unique_sizes,447
+min_width,150
+max_width,1375
+min_height,167
+max_height,1446
+smallest_dimensions,175x167
+largest_dimensions,1375x1446
+most_common_1,"512x512 (4980 images, 71.01%)"
+most_common_2,"225x225 (323 images, 4.61%)"
+most_common_3,"630x630 (80 images, 1.14%)"
+most_common_4,"201x251 (53 images, 0.76%)"
+most_common_5,"228x221 (50 images, 0.71%)"

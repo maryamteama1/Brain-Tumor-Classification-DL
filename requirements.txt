@@ -1,0 +1,12 @@
+torch
+torchvision
+timm
+scikit-learn
+matplotlib
+seaborn
+Pillow
+numpy
+pandas
+gradio
+tqdm
+huggingface_hub
