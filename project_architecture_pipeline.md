@@ -1,6 +1,6 @@
 # 2D Brain Tumor Classification Using Deep CNN Models
 
-An end-to-end Deep Learning pipeline for automated 2D MRI brain tumor classification into three clinical categories: **High-Grade Glioma (HGG)**, **Low-Grade Glioma (LGG)**, and **Healthy** brains.
+An end-to-end Deep Learning pipeline for automated 2D MRI brain tumor classification into four categories: **Glioma**, **Meningioma**, **Pituitary tumor**, and **No tumor**.
 
 This project compares a custom CNN trained from scratch against pretrained transfer-learning backbones (ResNet18 and EfficientNet-B0) on 2D MRI slices, and ships an interactive Gradio demo with Grad-CAM explainability. The 2D formulation keeps memory and training time low enough to run comfortably on Google Colab (T4 GPU).
 
@@ -13,8 +13,8 @@ The system processes 2D MRI images (`.jpg` / `.png`) through a four-stage pipeli
 ```mermaid
 flowchart TD
     subgraph S1 [1. Data Acquisition & Cleaning]
-        A1[Raw 2D MRI Images<br/>HGG / LGG / Healthy] --> D1[MD5 Deduplication<br/>Removes exact duplicate images]
-        D1 --> M[Stratified Split<br/>Train / Validation]
+        A1[Raw 2D MRI Images<br/>glioma / meningioma / notumor / pituitary] --> D1[MD5 Deduplication<br/>Removes exact duplicate images]
+        D1 --> M[Stratified Train / Validation split<br/>of the Training folder<br/>Test = official Testing folder]
         D1 --> E[EDA: class balance, image sizes, samples]
     end
 
@@ -33,8 +33,8 @@ flowchart TD
 
     subgraph S4 [4. Classification & Explainability]
         B1 & B2 & B3 --> C1[2D Global Average Pooling]
-        C1 --> C2[Dropout + Fully Connected Layer 3 Classes]
-        C2 --> OUT[Softmax Predictions: Healthy / LGG / HGG]
+        C1 --> C2[Dropout + Fully Connected Layer 4 Classes]
+        C2 --> OUT[Softmax Predictions: glioma / meningioma / notumor / pituitary]
         C2 --> CAM[2D Grad-CAM Heatmap Overlay]
     end
 ```
@@ -52,7 +52,7 @@ flowchart TD
    * **EfficientNet-B0:** Pretrained network using compound scaling and MBConv blocks, giving a strong accuracy-to-parameter ratio.
 
 3. **Classification & Explainability Head:**
-   * Features pass through **2D Global Average Pooling**, **Dropout**, and a **Linear (`num_classes=3`)** layer with Cross-Entropy loss.
+   * Features pass through **2D Global Average Pooling**, **Dropout**, and a **Linear (`num_classes=4`)** layer with Cross-Entropy loss.
    * **2D Grad-CAM** hooks into the final convolutional block to generate heatmaps confirming that predictions focus on actual tumor regions.
 
 ---
@@ -60,9 +60,9 @@ flowchart TD
 ## 2. End-to-End Project Pipeline
 
 ### Stage 1: Data Curation & Splitting
-* **Data loading:** images are read from class-named folders (`data/<class_name>/*`).
-* **MD5 deduplication:** the MD5 hash of every file is computed and exact duplicates are dropped, so the same image can never appear in both Train and Validation (prevents data leakage).
-* **Leakage-Free Splitting:** a **stratified** Train/Validation split preserves the class proportions in both sets.
+* **Data loading:** images are read from class-named folders (`data/Training/<class>/*` and `data/Testing/<class>/*`).
+* **MD5 deduplication:** the MD5 hash of every file is computed and exact duplicates are dropped, so the same image can never appear twice or in more than one split, including Train/Test overlap (prevents data leakage). After deduplication the dataset has **7,013** clean images.
+* **Leakage-Free Splitting:** the Training folder is split with a **stratified** 80/20 Train/Validation split, and the official Testing folder is kept as the Test set. Final sizes: Train 4,343 / Validation 1,086 / Test 1,584.
 * **EDA:** class distribution, image size statistics, number of duplicates removed, and sample grids per class.
 
 ### Stage 2: 2D Image Preprocessing (`torchvision`)
@@ -80,7 +80,7 @@ flowchart TD
   * **Checkpointing:** Automatically saves best model weights based on validation Macro F1-Score.
 
 ### Stage 4: Evaluation & Visual Verification
-* **Quantitative Metrics:** Accuracy, Precision, Recall, Macro F1-Score, ROC-AUC curves, and Confusion Matrices across all 3 classes.
+* **Quantitative Metrics:** Accuracy, Precision, Recall, Macro F1-Score, ROC-AUC curves, and Confusion Matrices across all 4 classes.
 * **Qualitative Verification:** 2D Grad-CAM visualizations overlaying model attention onto the original MRI images.
 
 ---
@@ -127,7 +127,7 @@ pip install -r requirements.txt
 ```
 
 ### 2. Data Preparation & EDA
-Place the dataset in `data/` with one folder per class, then open the notebook to run deduplication, splitting and EDA:
+Place the dataset in `data/` with `Training/` and `Testing/` folders (each containing one folder per class), then open the notebook to run deduplication, splitting and EDA:
 ```bash
 jupyter notebook project.ipynb
 ```
