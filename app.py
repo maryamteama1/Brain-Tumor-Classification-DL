@@ -1,23 +1,11 @@
-"""Gradio demo: upload a brain MRI image -> predicted tumor class + Grad-CAM.
-
-Run from the repository root:
-    python app.py                 # local
-    python app.py --share         # public link (useful on Colab)
-
-Checkpoints are read from ./checkpoints (override with --ckpt-dir). Each file
-should be created with src.models.save_checkpoint(), or be a plain state_dict
-whose file name starts with the model name (e.g. resnet18_best.pth).
-"""
 import argparse
 import glob
 import os
-
 import gradio as gr
 import matplotlib
 import numpy as np
 import torch
 import torch.nn.functional as F
-
 try:
     from src.dataset import CLASS_NAMES, get_transforms
     from src.models import get_gradcam_target_layer, load_checkpoint
@@ -41,11 +29,6 @@ DISCLAIMER = (
 
 _model_cache = {}
 _transform_cache = {}
-
-
-# ----------------------------------------------------------------------------
-# Helpers
-# ----------------------------------------------------------------------------
 def list_checkpoints(ckpt_dir):
     files = glob.glob(os.path.join(ckpt_dir, "*.pth")) + glob.glob(os.path.join(ckpt_dir, "*.pt"))
     return sorted(os.path.basename(f) for f in files)
@@ -67,7 +50,6 @@ def get_eval_transform(img_size):
 
 
 def compute_gradcam(model, layer, x, class_idx):
-    """Grad-CAM heatmap in [0, 1] with the same H x W as the input tensor."""
     store = {}
 
     def forward_hook(_module, _inp, out):
@@ -98,11 +80,6 @@ def overlay_cam(pil_img, cam, alpha=0.4):
     heat = matplotlib.colormaps["jet"](cam)[..., :3]
     out = (1 - alpha) * base + alpha * heat
     return (out * 255).clip(0, 255).astype(np.uint8)
-
-
-# ----------------------------------------------------------------------------
-# Inference
-# ----------------------------------------------------------------------------
 def make_predict_fn(ckpt_dir):
     def predict(image, ckpt_name, show_cam):
         if image is None:
@@ -137,11 +114,6 @@ def make_predict_fn(ckpt_dir):
         return label_probs, cam_img, summary
 
     return predict
-
-
-# ----------------------------------------------------------------------------
-# UI
-# ----------------------------------------------------------------------------
 def build_demo(ckpt_dir="checkpoints"):
     checkpoints = list_checkpoints(ckpt_dir)
     default = next((c for c in checkpoints if "resnet18" in c.lower()), checkpoints[0] if checkpoints else None)
