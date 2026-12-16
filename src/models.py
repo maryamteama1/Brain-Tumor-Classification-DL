@@ -1,29 +1,9 @@
-"""2D CNN models for brain tumor MRI classification.
-
-Models (all take a (B, 3, 224, 224) ImageNet-normalized tensor, as produced by
-src/dataset.py, and return (B, num_classes) logits):
-
-    simple_cnn       custom CNN trained from scratch (baseline)
-    resnet18         ImageNet-pretrained ResNet18, fine-tuned
-    efficientnet_b0  ImageNet-pretrained EfficientNet-B0, fine-tuned
-
-Typical usage:
-    from src.models import build_model, save_checkpoint
-    model = build_model("resnet18", num_classes=4)
-    ...train...
-    save_checkpoint("checkpoints/resnet18_best.pth", model, "resnet18",
-                    class_names, img_size=224)
-"""
 import os
-
 import torch
 import torch.nn as nn
 from torchvision import models
-
 NUM_CLASSES = 4  # glioma, meningioma, notumor, pituitary
 MODEL_NAMES = ("simple_cnn", "resnet18", "efficientnet_b0")
-
-
 class ConvBlock(nn.Module):
     """Two 3x3 conv layers (BN + ReLU) followed by 2x2 max-pooling."""
 
@@ -66,20 +46,9 @@ class SimpleCNN(nn.Module):
 
 
 def build_model(name, num_classes=NUM_CLASSES, pretrained=True, dropout=0.3):
-    """Create a model by name.
-
-    Args:
-        name: one of MODEL_NAMES.
-        num_classes: number of output classes.
-        pretrained: load ImageNet weights for resnet18 / efficientnet_b0
-            (use False when you are about to load your own checkpoint).
-        dropout: dropout probability before the final Linear layer.
-    """
     name = name.lower()
-
     if name == "simple_cnn":
         return SimpleCNN(num_classes=num_classes, dropout=dropout)
-
     if name == "resnet18":
         weights = models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
         model = models.resnet18(weights=weights)
@@ -88,7 +57,6 @@ def build_model(name, num_classes=NUM_CLASSES, pretrained=True, dropout=0.3):
             nn.Linear(model.fc.in_features, num_classes),
         )
         return model
-
     if name == "efficientnet_b0":
         weights = models.EfficientNet_B0_Weights.IMAGENET1K_V1 if pretrained else None
         model = models.efficientnet_b0(weights=weights)
@@ -97,9 +65,7 @@ def build_model(name, num_classes=NUM_CLASSES, pretrained=True, dropout=0.3):
             nn.Linear(model.classifier[1].in_features, num_classes),
         )
         return model
-
     raise ValueError(f"Unknown model '{name}'. Choose from: {', '.join(MODEL_NAMES)}")
-
 
 def get_gradcam_target_layer(model, name):
     """Last convolutional block of each model (the layer Grad-CAM hooks into)."""
@@ -121,11 +87,6 @@ def count_parameters(model):
 
 
 def save_checkpoint(path, model, model_name, class_names, img_size=224, extra=None):
-    """Save weights together with the metadata the demo app needs.
-
-    `extra` may hold simple values only (floats, ints, strings, lists), e.g.
-    {"epoch": 12, "val_macro_f1": 0.97}.
-    """
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     payload = {
         "model_name": model_name,
@@ -140,12 +101,6 @@ def save_checkpoint(path, model, model_name, class_names, img_size=224, extra=No
 
 
 def load_checkpoint(path, device="cpu"):
-    """Load a checkpoint and return (model_in_eval_mode, meta_dict).
-
-    Works with checkpoints made by save_checkpoint(), and also with a plain
-    state_dict as long as the file name starts with the model name
-    (e.g. 'resnet18_best.pth').
-    """
     ckpt = torch.load(path, map_location=device)
 
     if isinstance(ckpt, dict) and "state_dict" in ckpt:
