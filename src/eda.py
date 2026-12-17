@@ -1,6 +1,5 @@
 import os
 import random
-from collections import Counter
 
 import numpy as np
 import pandas as pd
@@ -16,13 +15,20 @@ except ImportError:
 def run_eda(data_dir="data", output_dir="outputs/eda", seed=42):
     os.makedirs(output_dir, exist_ok=True)
 
-    (train_paths, train_labels), (val_paths, val_labels), (test_paths, test_labels), class_names = (
-        prepare_splits(data_dir=data_dir, seed=seed, verbose=False)
-    )
+    splits = prepare_splits(data_dir=data_dir, seed=seed, verbose=False)
+    train_split, val_split, test_split, class_names = splits
+    train_paths, train_labels = train_split
+    val_paths, val_labels = val_split
+    test_paths, test_labels = test_split
 
-    train_counts = [train_labels.count(i) for i in range(len(class_names))]
-    val_counts = [val_labels.count(i) for i in range(len(class_names))]
-    test_counts = [test_labels.count(i) for i in range(len(class_names))]
+    # rasm tawzee3 el classes
+    train_counts = []
+    val_counts = []
+    test_counts = []
+    for i in range(len(class_names)):
+        train_counts.append(train_labels.count(i))
+        val_counts.append(val_labels.count(i))
+        test_counts.append(test_labels.count(i))
 
     x = np.arange(len(class_names))
     width = 0.25
@@ -46,12 +52,18 @@ def run_eda(data_dir="data", output_dir="outputs/eda", seed=42):
     fig.savefig(dist_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
 
+    # 3ard 4 sowar mn kol class
     rng = random.Random(seed)
     fig, axes = plt.subplots(len(class_names), 4, figsize=(10, 10))
-    for row, cls in enumerate(class_names):
-        cls_paths = [p for p, y in zip(train_paths, train_labels) if y == row]
-        for col, img_path in enumerate(rng.sample(cls_paths, 4)):
-            with Image.open(img_path) as im:
+    for row in range(len(class_names)):
+        cls = class_names[row]
+        cls_paths = []
+        for i in range(len(train_paths)):
+            if train_labels[i] == row:
+                cls_paths.append(train_paths[i])
+        sample_paths = rng.sample(cls_paths, 4)
+        for col in range(4):
+            with Image.open(sample_paths[col]) as im:
                 axes[row, col].imshow(im.convert("RGB"))
             axes[row, col].set_title(cls, fontsize=10)
             axes[row, col].axis("off")
@@ -62,21 +74,32 @@ def run_eda(data_dir="data", output_dir="outputs/eda", seed=42):
     fig.savefig(grid_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
 
+    # 7sab maqasat el sowar w 7fzha CSV
     all_paths = train_paths + val_paths + test_paths
-    size_counts = Counter()
-    widths, heights = [], []
+    size_counts = {}
+    widths = []
+    heights = []
 
-    for p in all_paths:
-        with Image.open(p) as im:
+    for path in all_paths:
+        with Image.open(path) as im:
             w, h = im.size
-        size_counts[(w, h)] += 1
+        if (w, h) in size_counts:
+            size_counts[(w, h)] += 1
+        else:
+            size_counts[(w, h)] = 1
         widths.append(w)
         heights.append(h)
 
-    smallest = min(size_counts.keys(), key=lambda s: s[0] * s[1])
-    largest = max(size_counts.keys(), key=lambda s: s[0] * s[1])
-    total = len(all_paths)
+    smallest = None
+    largest = None
+    for size in size_counts:
+        area = size[0] * size[1]
+        if smallest is None or area < smallest[0] * smallest[1]:
+            smallest = size
+        if largest is None or area > largest[0] * largest[1]:
+            largest = size
 
+    total = len(all_paths)
     rows = [
         {"metric": "total_clean_images", "value": str(total)},
         {"metric": "unique_sizes", "value": str(len(size_counts))},
@@ -88,9 +111,20 @@ def run_eda(data_dir="data", output_dir="outputs/eda", seed=42):
         {"metric": "largest_dimensions", "value": f"{largest[0]}x{largest[1]}"},
     ]
 
-    for rank, ((w, h), count) in enumerate(size_counts.most_common(5), start=1):
+    size_list = []
+    for size in size_counts:
+        size_list.append((size_counts[size], size))
+    size_list.sort(reverse=True)
+
+    top_n = min(5, len(size_list))
+    for i in range(top_n):
+        count, size = size_list[i]
+        w, h = size
         pct = (count / total) * 100
-        rows.append({"metric": f"most_common_{rank}", "value": f"{w}x{h} ({count} images, {pct:.2f}%)"})
+        rows.append({
+            "metric": f"most_common_{i + 1}",
+            "value": f"{w}x{h} ({count} images, {pct:.2f}%)",
+        })
 
     csv_path = os.path.join(output_dir, "image_sizes_summary.csv")
     pd.DataFrame(rows).to_csv(csv_path, index=False)
