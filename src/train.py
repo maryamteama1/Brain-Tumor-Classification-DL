@@ -229,7 +229,7 @@ def train_model(
     }
     if verbose:
         print(f"Training {model_name} on {device} | AMP FP16: {use_amp} | "
-              f"class weights: {[round(w, 2) for w in weights.cpu().tolist()]}")
+                f"class weights: {[round(w, 2) for w in weights.cpu().tolist()]}")
 
     keys = ["train_loss", "train_acc", "train_f1", "val_loss", "val_acc",
             "val_precision", "val_recall", "val_f1", "lr"]
@@ -247,7 +247,7 @@ def train_model(
         current_lr = optimizer.param_groups[0]["lr"]
 
         values = [train_loss, train_m["accuracy"], train_m["f1"], val_loss, val_m["accuracy"],
-                  val_m["precision"], val_m["recall"], val_m["f1"], current_lr]
+                    val_m["precision"], val_m["recall"], val_m["f1"], current_lr]
         for key, value in zip(keys, values):
             history[key].append(float(value))
 
@@ -263,15 +263,15 @@ def train_model(
             epochs_without_gain = 0
             if save_path:  # save at once, so a Colab disconnect does not lose the best model
                 partial = {"name": os.path.basename(save_path), "config": config, "best_epoch": best_epoch,
-                           "best_val": best_val, "history": history, "epochs_run": epoch}
+                            "best_val": best_val, "history": history, "epochs_run": epoch}
                 save_checkpoint(save_path, model, model_name, class_names, img_size, extra=partial)
         else:
             epochs_without_gain += 1
 
         if verbose:
             print(f"Epoch {epoch:02d}/{epochs} | train loss {train_loss:.4f} acc {train_m['accuracy']:.4f} | "
-                  f"val loss {val_loss:.4f} acc {val_m['accuracy']:.4f} F1 {val_m['f1']:.4f} | "
-                  f"lr {current_lr:.1e} | {time.time() - t0:.0f}s" + ("  <- best" if improved else ""))
+                    f"val loss {val_loss:.4f} acc {val_m['accuracy']:.4f} F1 {val_m['f1']:.4f} | "
+                    f"lr {current_lr:.1e} | {time.time() - t0:.0f}s" + ("  <- best" if improved else ""))
 
         if patience is not None and epochs_without_gain >= patience:
             stopped_early = True
